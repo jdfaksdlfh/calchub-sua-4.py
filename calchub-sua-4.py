@@ -7719,5 +7719,11 @@ def main() -> None:
     )
 
 
-if __name__ in {'__main__', '__mp_main__'}:
-    main()
+import os
+
+if __name__ in {"__main__", "__mp_main__"}:
+    ui.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 8080)),
+        reload=False,
+    )
