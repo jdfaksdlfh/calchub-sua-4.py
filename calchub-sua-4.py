@@ -7757,7 +7757,7 @@ def main() -> None:
         });
       }
     </script>
-    """)
+    """,shared=True)
     ui.run(
         host=os.environ.get('HOST', '0.0.0.0'),
         port=int(os.environ.get('PORT', '7860')),
