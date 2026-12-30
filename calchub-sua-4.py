@@ -7701,12 +7701,63 @@ def admin_page() -> None:
                 'Import/Export dùng JSON chuẩn của CalcHub (tương thích bản React).'
             ).classes('text-[11px] leading-relaxed').style('color:#7F8EA3')
 
+from pathlib import Path
+from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
+from nicegui import app
 
+_STATIC_DIR = Path(__file__).resolve().parent / "static"
+if _STATIC_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+
+@app.get("/manifest.json")
+def manifest():
+    data = """{
+      "name": "CalcHub — Sổ tay Toán Đại học",
+      "short_name": "CalcHub",
+      "start_url": "/",
+      "scope": "/",
+      "display": "standalone",
+      "background_color": "#0f172a",
+      "theme_color": "#0f172a",
+      "icons": [
+        {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+        {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}
+      ]
+    }"""
+    return Response(content=data, media_type="application/manifest+json")
+
+@app.get("/sw.js")
+def sw():
+    code = """
+    self.addEventListener("install", e => self.skipWaiting());
+    self.addEventListener("activate", e => e.waitUntil(clients.claim()));
+    self.addEventListener("fetch", e => {
+      if (e.request.method !== "GET") return;
+      e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+    });
+    """
+    return Response(
+        content=code,
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/"},
+    )
 # ============================================================================
 # 7. ENTRY POINT
 # ============================================================================
 
 def main() -> None:
+    ui.add_head_html("""
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js").catch(() => {});
+        });
+      }
+    </script>
+    """)
     ui.run(
         host=os.environ.get('HOST', '0.0.0.0'),
         port=int(os.environ.get('PORT', '7860')),
@@ -7719,7 +7770,5 @@ def main() -> None:
     )
 
 
-import os
-
-if __name__ in {"__main__", "__mp_main__"}:
+if __name__ in {'__main__', '__mp_main__'}:
     main()
